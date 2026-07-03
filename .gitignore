@@ -1,0 +1,22 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+db.sqlite3
+
+# Django media (large files, don't commit)
+media/
+
+# Test/scratch files
+raw_videos/
+*.json
+signup.json
+login.json
+test_player.html
+
+# Node
+node_modules/
+frontend/dist/
+
+# Env
+.env
