@@ -1,92 +1,47 @@
-# React + Vite
+# Homeflix • Local video streaming
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Homeflix connects a React catalogue to a Django REST API. A Django management command uses FFmpeg to convert a source video into an HLS stream for an existing episode.
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
-# HomeFlix 🎬
-
-A self-hosted, Netflix-style streaming platform built from scratch — Django REST API backend, FFmpeg-powered adaptive bitrate streaming (HLS), and a React + Tailwind frontend replicating the Netflix UI/UX.
-
-Built as a portfolio project to demonstrate full-stack development skills alongside a cybersecurity background (JWT auth, CORS hardening, and planned SIEM log integration).
-
----
-
-## Features
-
-- 🎥 Adaptive bitrate video streaming via FFmpeg → HLS transcoding
-- 🖥️ Netflix-style UI — hero banner, horizontal scrolling rows, hover-scale cards, fullscreen player
-- 🔐 JWT-based authentication (signup/login) with protected API endpoints
-- 📦 Django REST Framework API serving titles, genres, and episodes
-- 🎨 Tailwind CSS dark theme matching Netflix's visual language
-- 🗄️ PostgreSQL/SQLite-backed catalog with admin panel for content management
-
-## Tech Stack
-
-**Backend:** Django, Django REST Framework, djangorestframework-simplejwt, django-cors-headers
-**Frontend:** React (Vite), Tailwind CSS, Axios, hls.js
-**Media Pipeline:** FFmpeg (HLS transcoding)
-**Database:** SQLite (dev) — swappable to PostgreSQL for production
-
-## Architecture
-
-```
-homeflix/
-├── homeflix_backend/       # Django project config
-├── catalog/                 # Django app — models, API, auth
-│   ├── models.py            # Genre, Title, Episode, Profile, WatchHistory
-│   ├── serializers.py       # DRF serializers
-│   ├── views.py             # API viewsets + auth views
-│   └── management/commands/transcode.py   # FFmpeg → HLS automation
-├── media/                   # Transcoded HLS output + posters (gitignored)
-├── frontend/                 # React + Vite app
-│   └── src/
-│       ├── components/       # Hero, Row, TitleCard, Player, Login
-│       └── api.js            # Axios client with JWT interceptor
-└── raw_videos/               # Source video files for transcoding (gitignored)
+```mermaid
+flowchart TD
+    A[Local video] --> B[FFmpeg transcode command]
+    B --> C[HLS playlist and segments]
+    B --> D[Episode record]
+    D --> E[Django catalogue API]
+    E --> F[React player]
+    C --> F
 ```
 
-## Setup
+## Backend
 
-### Backend
+From the repository root, enter the backend directory and activate a Python virtual environment. Install FFmpeg separately and confirm that `ffmpeg -version` works in the same terminal.
 
-```bash
+```sh
 cd homeflix_backend
-python -m venv venv
-venv\Scripts\activate          # Windows
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python manage.py check
 python manage.py migrate
 python manage.py createsuperuser
-python manage.py runserver
+python manage.py runserver 127.0.0.1:8000
 ```
 
-### Frontend
+The [catalogue router](homeflix_backend/catalog/urls.py) exposes titles, genres and authentication under `/api/`. The [frontend client](frontend/src/api.js) expects this local address.
 
-```bash
-cd frontend
-npm install
-npm run dev
+## Prepare a test stream
+
+Use a short video you own and an existing test episode. In another activated terminal inside `homeflix_backend`, replace the example ID and path with your own values.
+
+```sh
+python manage.py transcode 1 "/path/to/sample.mp4"
 ```
 
-### Transcoding a video
+The [command](homeflix_backend/catalog/management/commands/transcode.py) looks up the episode before processing the source. If the episode is missing, check the database and ID. If playback stalls, check that both the playlist and its segments are served successfully.
 
-```bash
-python manage.py transcode <episode_id> <path_to_video.mp4>
-```
+## Frontend status
 
-## Screenshots
+[React sources](frontend/src/) include a [player](frontend/src/components/Player.jsx) using hls.js and an Axios client. The frontend package manifest is missing from this snapshot, so npm cannot reproduce the build from a clean checkout. Restore the matching manifest and lockfile before attempting the Vite build.
 
-_[Add screenshots here: login screen, homepage with hero banner, video player]_
+Keep private media and browser tokens out of logs and screenshots. Test access to media URLs separately from catalogue authentication.
 
 ## Roadmap / Next Steps
 
@@ -96,6 +51,3 @@ _[Add screenshots here: login screen, homepage with hero banner, video player]_
 - [ ] SIEM log ingestion for auth events (Wazuh integration)
 - [ ] Multi-quality HLS renditions (adaptive bitrate ladder)
 
-## Why This Project
-
-Built to demonstrate practical full-stack development — Django/DRF API design, media processing pipelines, and modern React UI work — combined with security-conscious engineering practices (JWT auth, CORS policy, hardened headers) relevant to SOC/security analyst roles.
